@@ -1,0 +1,53 @@
+x-common: &common
+  image: covid-infrastructure:local
+  build:
+    context: .
+    args:
+      HOST_UID: "${HOST_UID}"
+      HOST_GID: "${HOST_GID}"
+  user: "${HOST_UID}:${HOST_GID}"
+  init: true
+  environment:
+    HOME: /tmp
+    PYSPARK_PYTHON: /usr/local/bin/python
+  volumes:
+    - ./workspace:/workspace
+    - ./scripts:/opt/project/scripts:ro
+
+x-worker: &worker
+  <<: *common
+  depends_on:
+    - spark-master
+  command: ["/usr/local/bin/spark-class", "org.apache.spark.deploy.worker.Worker", "--cores", "1", "--memory", "1g", "--work-dir", "/tmp/spark-work", "spark://spark-master:7077"]
+
+services:
+  spark-master:
+    <<: *common
+    command: ["/usr/local/bin/spark-class", "org.apache.spark.deploy.master.Master", "--host", "spark-master", "--port", "7077", "--webui-port", "8080"]
+    ports:
+      - "127.0.0.1:${SPARK_UI_PORT:-8081}:8080"
+  spark-worker-1:
+    <<: *worker
+  spark-worker-2:
+    <<: *worker
+  airflow:
+    <<: *common
+    depends_on:
+      - spark-worker-1
+      - spark-worker-2
+    command: ["airflow", "standalone"]
+    environment:
+      HOME: /tmp
+      AIRFLOW_HOME: /workspace/airflow
+      AIRFLOW__CORE__DAGS_FOLDER: /opt/project/dags
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      AIRFLOW__CORE__EXECUTOR: SequentialExecutor
+      AIRFLOW__WEBSERVER__EXPOSE_CONFIG: "false"
+      AIRFLOW__WEBSERVER__WEB_SERVER_HOST: 0.0.0.0
+      PYSPARK_PYTHON: /usr/local/bin/python
+    ports:
+      - "127.0.0.1:${AIRFLOW_PORT:-8080}:8080"
+    volumes:
+      - ./workspace:/workspace
+      - ./scripts:/opt/project/scripts:ro
+      - ./dags:/opt/project/dags:ro
