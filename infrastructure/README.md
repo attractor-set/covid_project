@@ -2,6 +2,15 @@
 
 Локальный учебный кластер Spark Standalone: Master и два Worker. Airflow запускает пять задач DAG covid_monitoring последовательно. Driver работает в контейнере Airflow (client mode). Все контейнеры имеют одинаковую версию Python и PySpark и доступ к общему каталогу workspace.
 
+## Cоздание файла .env
+
+```bash
+cd infrastructure
+printf 'HOST_UID=%s\nHOST_GID=%s\n' \
+    "$(id -u)" "$(id -g)" > .env
+docker compose up -d --build
+```
+
 ## Запуск
 
 Из каталога infrastructure:
