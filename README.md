@@ -26,3 +26,7 @@ python -m jupyter lab
 Bronze: исходный CSV и EDA. Silver: очистка данных, UDF и Parquet. Gold: SQL-запросы, целевая выборка и визуализация. Spark выполняется локально в режиме `local[2]`.
 
 Источник: [COVID-19 Chest X-Ray Dataset](https://github.com/ieee8023/covid-chestxray-dataset).
+
+## Контейнерное исполнение
+
+Для автоматизированной обработки данных используется Docker Compose, кластер Apache Spark с двумя рабочими узлами и Apache Airflow.Инструкция по развёртыванию и запуску приведена в `infrastructure/README.md`.
